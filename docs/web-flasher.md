@@ -161,7 +161,7 @@ The steps, as `mcuflash.py`:
    core on contact (yapicoprobe, 2026-12-19), and the scope switched off 19 s later. A core found halted is started
    again, unless it stands in an unfinished write (the bootloader's entry with PRIMASK set, code in RAM, or an erased app
    range), where running it would drop the power hold: the log then says to install or restore. Before that look, a read-protected MCU (`FMC_OBSTAT`
-   `0x4002201C` bit 1) is refused by name (2026-12-28, *not yet seen on a scope*; stock V3.3.3 to V5.7.1 sets it: [models.md](models.md#stock-firmware-that-read-protects-the-mcu)): its flash can't be read, so there is no backup and no install, and taking the
+   `0x4002201C` bit 1) is refused by name (protection [seen over SWD on an HDS272S](models.md#hds272s-on-stock-v333), browser refusal untested on that unit): its flash can't be read, so there is no backup and no install, and taking the
    protection off erases the whole MCU with the calibration. Without the check such a scope, its core stopped, was taken for one in an unfinished write.
 2. Backup: everything (owner, 2026-12-23; before that the MCU's flash alone was the default). First the whole 512 KB read twice and compared,
    the firmware left running, with a sidecar (unit ID, SHA-256, CRC-32, date, the 16 param bytes at `0x0807D000`, the record's model and version at
