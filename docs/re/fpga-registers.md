@@ -428,7 +428,9 @@ offset):
 
 | Record offset | Register | |
 |---|---|---|
+| `1E6` | (`5A`) | `55`: +0x668 is valid (V3.3.3 to V8; else it can hold anything) |
 | `1EA` | `D0` | one byte, `0x12` |
+| `668` | `5A` | signed: the second ADC half's trim less the first's, one channel on |
 | `200`-`21F`, `240`-`25F` | `50` | CH1 position DAC: two tables (*likely* zero and gain) |
 | `220`-`23F`, `260`-`27F` | `51` | CH2 |
 | `280`-`29F` | `59` | CH1 per-range trim, value used as stored |
@@ -453,9 +455,9 @@ zero, and division by zero gives 0 (Cortex-M `sdiv`).
 
 For a local copy of stock `SYSTEM/TABLE.BIN`, run `python3 tools/re/calformulas.py --table TABLE.BIN record`.
 The [V3.3.3 file](../models.md#stock-firmware-that-read-protects-the-mcu) is 0x8EC bytes. Its 0x72C-byte record
-starts at 0x1B8. The reader checks the version and model, reports the panel bytes and range count, and warns
-if the word at +0x668 falls outside the V8 trim limits. On [one HDS272S](https://github.com/jlpoltrack/FreeHDS/issues/15)
-this word appears to be part of a FAT12 table. The V3 trim remains unknown. Only `record` accepts this table.
+starts at 0x1B8. The reader checks the version and model and reports the panel bytes and range count.
+It reads the signed trim difference at +0x668 only when +0x1E6 is 0x55. Otherwise both ADC halves get
+the same trim, as on [one HDS272S](https://github.com/jlpoltrack/FreeHDS/issues/15). Only `record` accepts this table.
 The command neither validates the checksum nor certifies calibration. Keep the file private as it contains the serial number.
 
 ### Generator: `54`, `5B`, `56` (`0801E554`)

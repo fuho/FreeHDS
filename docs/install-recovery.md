@@ -366,7 +366,8 @@ On the newer HDS242S with a 1 MB MCU the same with `install-1mb.bin` (456,720 by
 3. Debugprobe on the MCU header, scope on, USB power, battery above half. From the repo root:
    `python tools/re/mcuflash.py write-app build/install.bin`.
    `write-app` first checks the image (stage 0 vectors, both slot headers and CRCs, the main image and its commit
-   record) and refuses anything else, including an old-layout `install.bin` or a bare loader or main image. Then it
+   record) and refuses anything else, including an old-layout `install.bin` or a bare loader or main image, then that there is
+   a backup of this scope (since 2026-12-28: `out/backup`, or `--backup out/firmware/gd32f303-flash-a.bin`; in an unfinished write without one, `backup.py` keeps the MCU's flash alone and prints the command that goes on with it). Then it
    does what it always did: freezes the watchdog, halts the core, drives PA1 high, resets the core only, **erases
    `0800C800`-`0807CFFF` in 16-page groups (225 pages, the watchdog fed between them)**, programs the image in
    32 KB chunks, reads the range back and compares it, resets the core. About a minute. It erases the old loader,

@@ -44,8 +44,22 @@ class Tables(unittest.TestCase):
         self.assertEqual(rec.raw[-1:], b"Z")
         r = self.run_cli(data, "record")
         self.assertEqual(r.returncode, 0, r.stderr)
-        for text in ("HDS272S_1", "0x1B8", "1836 bytes", "01/02", "ranges +0x46A = 2", "outside V8"):
+        for text in ("HDS272S_1", "0x1B8", "1836 bytes", "01/02", "ranges +0x46A = 2", "+0x668 unused"):
             self.assertIn(text, r.stdout)
+        self.assertNotIn("outside", r.stdout)
+
+    def test_v333_trim_flag(self):
+        data = table()
+        data[0x1B8 + 0x1E6] = 0x55
+        for trim in (-65, -64, 64, 65):
+            with self.subTest(trim=trim):
+                struct.pack_into("<h", data, 0x1B8 + 0x668, trim)
+                r = self.run_cli(data, "record")
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertIn("+0x668 = %d" % trim, r.stdout)
+                self.assertEqual("outside" in r.stdout, abs(trim) > 64)
+        data[0x1B8 + 0x1E6] = 0xFF
+        self.assertIn("+0x668 unused", self.run_cli(data, "record").stdout)
 
     def test_v333_no_v8_calculation(self):
         for args in (("gen", "1", "0", "1000"), ("tdelay", "1ms"), ("trig", "0", "1"), ("check",)):

@@ -347,9 +347,14 @@ def main():
         print("V3.3.3 model %r, record at 0x%X (%d bytes)" % (rec.model, V333_START, len(rec.raw)))
         print("panel +0x7C/+0x7D = %02X/%02X, ranges +0x46A = %d" %
               (rec.raw[0x7C], rec.raw[0x7D], rec.H(0x46A)))
-        # One condition from front_ok in src/cal.c. The V3 field has no confirmed meaning.
-        if not -64 <= rec.h(0x668) <= 64:
-            print("Word at +0x668 outside V8's -64..64 range. V3 CH1-only trim unknown.")
+        # Match cal_half_trim in src/cal.c. An unused word can contain unrelated data.
+        if rec.raw[0x1E6] == 0x55:
+            trim = rec.h(0x668)
+            print("One-channel trim difference +0x668 = %d" % trim)
+            if not -64 <= trim <= 64:
+                print("Trim difference outside FreeHDS's -64..64 range.")
+        else:
+            print("Same trim for both ADC halves (+0x1E6 = 0x%02X, +0x668 unused)." % rec.raw[0x1E6])
         return
     if a.cmd == "record":
         print("model %r, flatness flag +0x7E = %d, ranges +0x46A = %d" % (rec.model, rec.raw[0x7E], rec.H(0x46A)))
