@@ -563,6 +563,41 @@ So 9600 baud wants 200 us-1 ms, 115200 baud 20-100 us; I2C at 100 kHz 200 us (25
 record), at 400 kHz 50-200 us. "Baud detected from": below it a bit is longer than detection counts (511 samples), or
 with FreeHDS's design too few bits fit the record; set the baud.
 
+### Packet hunt over USB
+
+This host prototype has been tested with simulated UART and I2C traffic. Testing on a scope running FreeHDS is still open.
+
+Use [packethunt.py](../tools/host/packethunt.py) when the event repeats. **There are gaps between captures.** A packet
+that happens once can fall in a gap. For a one-off event, use the scope's UART or I2C trigger where it fits.
+
+Set up the signal, timebase, trigger and decoder first. Check that the table shows the traffic you want. Leave the scope
+screen open in real-time acquisition with Save on Single off. Each attempt replaces the current record. With the
+[host tools](development.md#tools) installed and the scope running FreeHDS, try one of these from the project directory.
+
+```sh
+python tools/host/packethunt.py --address 0x50
+python tools/host/packethunt.py --error nack --captures 10
+python tools/host/packethunt.py --data "48 69" --timeout 15
+```
+
+- `--any` stops on the first decoded item. A decoded item may be part of a frame.
+- `--error any` finds a decoder error or a missing acknowledgement. Choose `framing`, `parity`, `crc` (includes checksums)
+  or `nack` to narrow the search. An I2C master's NACK on the last byte of a read can be normal. On CAN the ACK belongs
+  to the CRC item. On MDIO and 1-Wire the tool also reports an unanswered read or missing presence pulse as a NACK.
+- `--address` takes a decimal number or a number starting with `0x`. Use a 7-bit I2C address without the direction bit,
+  a CAN ID, a 6-bit LIN ID, a Modbus address or an MDIO PHY address.
+- `--data` searches consecutive hex bytes on UART, RS-232, RS-485, SPI, I2C, CAN, LIN, Modbus or 1-Wire. It skips
+  addresses, commands and checksums. A match stays within one capture and stops at boundaries the decoder marks.
+  On UART and SPI that can include bytes from adjacent messages.
+
+The tool waits for each Single to stop and requests a fresh decode of that record. It prints the matching sample
+numbers and decoder text. The record stays stopped for inspection in the Decode table. The original trigger sweep
+applies on the next Run. Leave the controls alone during the hunt. Ctrl-C requests a stop.
+
+The default limit is 20 captures with a 5 s polling timeout per capture, including decoding. Increase `--timeout`
+for slow timebases. An overflow warning means the decoder dropped items beyond its 200-item limit. A shorter record
+or faster timebase may help. Exit codes are 0 for a hit, 1 for no match, 2 for an error and 130 for interruption.
+
 ## Meter
 
 On entering the meter screen for the first time the firmware restarts the meter chip (U15) and then selects the last

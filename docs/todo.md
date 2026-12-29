@@ -172,6 +172,7 @@ From [OpenHDS](https://github.com/FromAtotheZ/OpenHDS) (MIT; it patches Owon's f
 - **Packet hunt:** capture, decode and repeat until a chosen packet turns up, then stop with it on the screen: any frame, an error
   (framing, parity, CRC, NACK), an address or ID, or given data. It sees one capture at a time, so it finds what repeats and can't promise
   to catch what happens once; the row or the guide has to say so.
+  The [USB host tool](user-guide.md#packet-hunt-over-usb) covers repeated Singles. Left open are a hardware check and hunting on the scope alone.
 
 From Kerry Wong's HDS272S/HDS2102S reviews (2026-12-04, owner chose these):
 
