@@ -410,7 +410,7 @@ SLOW static void stock_init(void) {
     wr(0xAE, 0);  // relay drive (likely) idle, as stock's loop leaves it
     wr(0x7F, 0);
     relay.armed = true;
-    log_printf("scope_init: %lu writes, trace at 0x%08lX", trace_n, (uint32_t)(uintptr_t)trace);
+    log_printf("scope_init: %lu writes, trace at 0x%08lX", (unsigned long)trace_n, (unsigned long)(uintptr_t)trace);
 }
 
 // Stock's loop, every pass (08045528, emu-idle.log): period comparator D6/D7 (CH1), D8/D9 (CH2) from max/min,
@@ -551,7 +551,7 @@ static bool readout_begin(int ch, uint8_t *src, uint32_t timeout_ms) {
     if (!ready) {
         fpga_write(0x4D, 1);
         sc.info.readout_timeouts++;
-        log_printf("readout CH%d: 3B not 1 after %lu ms", ch, sc.info.readout_wait_ms);
+        log_printf("readout CH%d: 3B not 1 after %lu ms", ch, (unsigned long)sc.info.readout_wait_ms);
         return false;
     }
     (void)fpga_read(*src);  // stock discards the first value

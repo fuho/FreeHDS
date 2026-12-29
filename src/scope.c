@@ -431,8 +431,8 @@ void scope_poll(void) {
         sc.info.state = SCOPE_READY;
     }
     if (sc.info.polls <= 4) {
-        log_printf("poll %lu: 3E=%04X 3C=%04X 62=%04X 63=%04X", sc.info.polls, st.r3e, st.r3c, (uint16_t)sc.info.max,
-                   (uint16_t)sc.info.min);
+        log_printf("poll %lu: 3E=%04X 3C=%04X 62=%04X 63=%04X", (unsigned long)sc.info.polls, st.r3e, st.r3c,
+                   (uint16_t)sc.info.max, (uint16_t)sc.info.min);
     }
 }
 

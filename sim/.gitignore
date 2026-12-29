@@ -1,0 +1,6 @@
+/freehds-sim
+/build/
+/out/
+/shots/
+*.bin
+/freehds-sim.exe
