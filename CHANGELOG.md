@@ -20,9 +20,19 @@ History was squashed on 2026-11-30 and again on 2026-12-01 (the old commits: tag
 - **Cursors: the time of T1 or T2 from the trigger** stands beside dT, after OpenOSC's a84db4ca: T2's while the arrows move T2, else T1's. The cursors' values have three digits, not four (a line's step is 1/25 of a division), and always two rows.
 - **For hosts: `CHAN<n>:UNIT`**, OpenOSC's probe type: `VOLT` here (`AMP` is `-241`), and `ACQ:SETT?` ends with the two channels' ([scpi.md](docs/scpi.md)).
 - **For hosts: `TRIG:HOLD` is OpenOSC's command too now**; ours is unchanged, 0 to 1 s where OpenOSC takes 100 µs to 10 s ([scpi.md](docs/scpi.md#scope)).
+- **Trig point Left and Right stand on a grid line**, one of the 12 divisions in from the side; as 10 % and 90 % they fell between two lines (Timebase > Trig point; `TIM:REF` keeps its words, `TIM:OFFS` there is 5 divisions,
+  not 4.8).
+- **Fixed: a scope whose factory never set the trim for one channel alone lost its whole front-end calibration** to our stand-in values: what lies in that trim's place was taken for a damaged record. As Owon's firmware,
+  FreeHDS now looks at it only where the record says it is set (from an owner's HDS272S record, issue #15).
 - **The browser flasher and the SWD tools say when a scope's MCU is read-protected**, and stop before anything is written: it can't be backed up, so FreeHDS can't be installed. Such a scope could be
   taken for one in an unfinished write, with the advice to install or restore. Owon's V3.3.3 to V5.7.1 switch that
-  protection on by themselves ([models.md](docs/models.md#stock-firmware-that-read-protects-the-mcu)). Not yet seen on a scope.
+  protection on by themselves ([models.md](docs/models.md#stock-firmware-that-read-protects-the-mcu)). Confirmed on an owner's HDS272S with V3.3.3 (issue #15), where
+  the flash's size can't be read either, so the command-line tools stopped with a read error instead: fixed.
+- **The command-line tools check what the browser flasher does:** `mcuflash.py write-app` wants a backup of the connected scope (those in `out/backup`, or `--backup`; `--no-backup` goes without);
+  `restore-app` refuses a dump with another bootloader, `--force` too; the SPI flash read refuses a scope with no firmware to start again; `oscupdate.py` sends nothing but `*IDN?` to a scope that isn't
+  FreeHDS's, and no FPGA image after Restore Stock without `--anyway` (one that is stored already is installed from the scope's menu).
+- **An install by probe that was cut short, without a backup from before, can be finished:** `backup.py` keeps the MCU's flash alone there and prints the command that goes on with it.
+- **The browser flasher starts a scope again that the probe stopped on contact** also when it is a newer HDS242S (1 MB MCU) or read-protected. It still refuses to install on either.
 
 ## 0.26.0 (2026-12-25)
 
