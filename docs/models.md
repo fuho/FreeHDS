@@ -1,7 +1,7 @@
 # The HDS200 family: which models FreeHDS can run on
 
 What Owon's firmware packages, their emulation and the EEVblog HDS200 thread say about the HDS25's sister models
-(2026-12-12). **FreeHDS runs on the owner's HDS25S and, since 2026-12-19, on an HDS242S.** Observations on an [HDS272S](#hds272s-on-stock-v333) are from stock only. The packages (V1.4.1 to V8.8.2)
+(2026-12-12). **FreeHDS runs on the owner's HDS25S and, since 2026-12-19, on an HDS242S;** nothing here has been tried on another model. The packages (V1.4.1 to V8.8.2)
 are in `out/firmware/upp/` on the Mac they were fetched on; Owon code and bitstreams stay out of git.
 
 ## Summary
@@ -90,8 +90,7 @@ First install (the backup comes first; the probe's interface as in [install-reco
 
 ## Stock firmware that read-protects the MCU
 
-The start-up sequence comes from the packages' code (2026-12-28). Protection was observed on [one HDS272S](#hds272s-on-stock-v333).
-`main` calls the routine behind `:SECurity ON` once at every start, with no condition (V3.3.3: `08036E5A`, routine `080146F0`), and it
+Read from the packages' code, 2026-12-28, and seen the same day on an owner's HDS272S with V3.3.3 (issue #15: `FMC_OBSTAT` `03FFFFFE`). `main` calls the routine behind `:SECurity ON` once at every start, with no condition (V3.3.3: `08036E5A`, routine `080146F0`), and it
 writes `0xFF` to the option byte SPC. From the next power-on the MCU is read-protected.
 
 | Packages here | Protection on at every start |
@@ -99,49 +98,30 @@ writes `0xFF` to the option byte SPC. From the next power-on the MCU is read-pro
 | HDS242, 242S, 272, 272S: V3.3.3, V4.6.1, V4.6.2, V5.6.2, V5.6.3, V5.7.1; HDS2102 and 2102S `_1`: V1.4.1, V1.5.1 | **yes** |
 | V1.7.0; V6.1.0; HDS272S V7.1.1; HDS2102 and 2102S `_LS`: V2.0.4; HDS2102S `_LS`: V4.7.1 | no, only by `:SECurity` |
 
-- **Such a scope can't be backed up over SWD, so FreeHDS isn't installed on it.** Under protection a debugger's flash read ends in a bus error (User Manual Rev3.5, 2.3.11).
+- **Such a scope can't be backed up over SWD, so FreeHDS isn't installed on it.** Under protection a debugger's flash read ends in a bus error (User Manual Rev3.5, 2.3.11), and so does one of the flash size (`0x1FFFF7E0`; issue #15): look at `FMC_OBSTAT` before that.
 - **Taking the protection off mass-erases the main flash**: Owon's bootloader and the calibration record go with it. Stock's `:SECurity OFF` does just that.
 - **The calibration has a second copy, outside the lock:** stock keeps `SYSTEM/TABLE.BIN` on its USB drive (System > USB > `MSC`), in the data flash. In V3.3.3 it is `0x8EC` bytes: RAM `20001DC8` as it
-  stands (saved by `0803F618`), with the settings, then at `0x1B8` the whole `0x72C`-byte record (RAM `20001F80`), a counter at `0x8E4` and a checksum at `0x8E8`.
-  The file's record matches RAM on that HDS272S. Its protected MCU flash could not be compared. Copy the file off, write nothing
+  stands (saved by `0803F618`), with the settings, then at `0x1B8` the whole `0x72C`-byte record (RAM `20001F80`), a counter at `0x8E4` and a checksum at `0x8E8`. Compared with the RAM on that HDS272S, all bytes the same. Copy it off, write nothing
   to that drive. A factory reset or an Owon update formats the drive; stock then writes the file anew from the flash.
 - An update to V6.1.0 or later *likely* leaves the protection on: that firmware doesn't set it, and clearing it would erase the MCU. The version on the About page is therefore no proof; the web flasher and
   the SWD tools read `FMC_OBSTAT` (`0x4002201C`, bit 1 set: protected).
-- With a probe attached such a scope *likely* freezes, or doesn't switch on: in debug mode the flash is closed to the core too, and it is stock's program that holds the power (PA1).
+- With a probe attached such a scope freezes (seen: the picture stays, the keys do nothing, and it goes off after about 23 s, then starts normally), or *likely* doesn't switch on: in debug mode the flash is closed to the core too, and it is stock's program that holds the power (PA1).
 - These versions don't use the SWD pins: PA13 and PA14 are never configured, and nothing writes the pin remap (`AFIO_PCF0`) or looks for a debugger (V3.3.3's code).
 
 The front end differs: the HDS25S is -3 dB at 30-34 MHz (the owner's bench notes, `hds25s/results/generator.md`), while an HDS242
 owner measured a rise time of 5 ns or less (70 MHz). The parts are under the shield; firmware can't tell.
 
-## HDS272S on stock V3.3.3
+### HDS272S on stock V3.3.3
 
-One `HDS200-MAIN-V2.0` (2021-03-24), GD32F303VET6, record strings `HDS272S_1` and `V3.3.3`. FreeHDS has **not** been installed.
+The owner of [this HDS272S](https://github.com/jlpoltrack/FreeHDS/issues/15) updated it to V3.3.3 and confirmed
+that version in System > About. The board is an `HDS200-MAIN-V2.0` dated 2021-03-24, with a GD32F303VET6.
+FreeHDS hasn't run on it.
 
-- SWD read `DBG_ID = 0x17010414`, `FMC_OBSTAT = 0x03FFFFFE` (bit 1 set) and `SPC = 0xFF`. Both main flash
-  and the size word at `0x1FFFF7E0` gave bus errors. The size read in `swd_guard.tcl` can therefore fail before its protection check.
-  During a status check the core reported lockup and HardFault. The trace still appeared to move but the System key and USB queries got
-  no response. The screen went dark after about 22 s. Stock ran again after a restart.
-- Data flash `C84017` (8 MiB). Only FAT12 clusters 2 and 3 were allocated. An old V3.3.3 update still occupied free clusters
-  7–299, crossing `0x100000`. The FPGA flash is `C84015` (2 MiB). CRC-32 of its first `0xC0000` bytes is `877BCA32`,
-  different from `GWI_STOCK_CRC` (`E9967213`).
-- All `0x8EC` bytes of `SYSTEM/TABLE.BIN` matched RAM at `2000D9F8`. All `0x72C` bytes at file offset `0x1B8`
-  matched `20001F80` across 22 distinct populated RAM images even as the preceding settings changed.
-- Panel bytes at record +0x7C and +0x7D are both zero. Running `cal_check` offline on the file's record gives
-  `CAL_BAD_FRONT` alone. At +0x668 the signed word is −2289, outside the expected −64 to 64.
-  It falls within packed FAT12 links starting at +0x4F8 that follow the old update's cluster chain. The CH1-only
-  trim on this version remains unknown.
-
-Stock over USB, 8K, 1× DC, full bandwidth, 200 mV/div, centred. With each input shorted in turn, enabling
-the other channel lowered Mean even at a fixed sample rate. Values below are single minus both, from the median
-of seven readings per setting (averaging the differences where the order was reversed).
-
-| Timebase | MS/s single / both | CH1 (mV) | CH2 (mV) |
-|---|---|---|---|
-| 1 µs/div | 250 / 125 | +4.04 | +5.11 |
-| 5 µs/div | 125 / 125 | +3.96 | +6.86 |
-| 10 µs/div | 62.5 / 62.5 | +4.00 | +6.49 |
-
-These are zero shifts on one unit. They cannot identify an interleave gain correction.
+- The `HDS272S_1` record in `TABLE.BIN` matched RAM at `20001F80` in 22 distinct snapshots. The panel bytes
+  at +0x7C and +0x7D were both zero. With +0x1E6 zero, stock gives both ADC halves the same trim and ignores
+  the word at +0x668 (`0xF70F` here). See the [calibration record](re/fpga-registers.md#calibration-record-what-feeds-which-register).
+- The 8 MiB data flash (`C84017`) still held the complete V3.3.3 update in free FAT12 clusters 7–299.
+  The FPGA flash was 2 MiB (`C84015`), with CRC-32 `877BCA32` over its first `0xC0000` bytes.
 
 ## What FreeHDS does with the model
 
