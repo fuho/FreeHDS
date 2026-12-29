@@ -252,11 +252,12 @@ bool scope_vernier(void);
 bool scope_set_vernier(bool on);     // false: on under stock's gateware
 unsigned scope_timebase_next(bool up);  // where an arrow goes: the next step, or the next fine one; the same at a limit
 bool scope_can_zoom(void);           // stopped with a record that follows the timebase and the positions (ours)
-// The trigger point's place on the screen (Timebase > Trig point), 10, 50 or 90 % from the left: kept when the timebase
+// The trigger point's place on the screen (Timebase > Trig point), the centre or a division in from either side: kept when the timebase
 // changes running (a stopped zoom keeps the screen's middle), when only the rest of the position is a time. Positions
 // still count from the centre.
 enum scope_tref { SCOPE_TREF_LEFT, SCOPE_TREF_CENTER, SCOPE_TREF_RIGHT };
-#define SCOPE_TREF_COLUMNS 120  // 40 % of the 300 columns
+#define SCOPE_TREF_COLUMNS 125  // 5 of the 12 divisions from the centre: on a grid line
+#define SCOPE_TREF_COLUMNS_OLD 120  // up to 0.26.0, 10 and 90 % of the screen: between two lines
 void scope_set_tref(enum scope_tref r);  // also moves the trigger point there
 enum scope_tref scope_tref(void);
 void scope_hoff_home(void);              // the trigger point back to that place

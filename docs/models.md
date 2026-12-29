@@ -90,7 +90,7 @@ First install (the backup comes first; the probe's interface as in [install-reco
 
 ## Stock firmware that read-protects the MCU
 
-Read from the packages' code, 2026-12-28; *not yet seen on a unit*. `main` calls the routine behind `:SECurity ON` once at every start, with no condition (V3.3.3: `08036E5A`, routine `080146F0`), and it
+Read from the packages' code, 2026-12-28, and seen the same day on an owner's HDS272S with V3.3.3 (issue #15: `FMC_OBSTAT` `03FFFFFE`). `main` calls the routine behind `:SECurity ON` once at every start, with no condition (V3.3.3: `08036E5A`, routine `080146F0`), and it
 writes `0xFF` to the option byte SPC. From the next power-on the MCU is read-protected.
 
 | Packages here | Protection on at every start |
@@ -98,14 +98,14 @@ writes `0xFF` to the option byte SPC. From the next power-on the MCU is read-pro
 | HDS242, 242S, 272, 272S: V3.3.3, V4.6.1, V4.6.2, V5.6.2, V5.6.3, V5.7.1; HDS2102 and 2102S `_1`: V1.4.1, V1.5.1 | **yes** |
 | V1.7.0; V6.1.0; HDS272S V7.1.1; HDS2102 and 2102S `_LS`: V2.0.4; HDS2102S `_LS`: V4.7.1 | no, only by `:SECurity` |
 
-- **Such a scope can't be backed up over SWD, so FreeHDS isn't installed on it.** Under protection a debugger's flash read ends in a bus error (User Manual Rev3.5, 2.3.11).
+- **Such a scope can't be backed up over SWD, so FreeHDS isn't installed on it.** Under protection a debugger's flash read ends in a bus error (User Manual Rev3.5, 2.3.11), and so does one of the flash size (`0x1FFFF7E0`; issue #15): look at `FMC_OBSTAT` before that.
 - **Taking the protection off mass-erases the main flash**: Owon's bootloader and the calibration record go with it. Stock's `:SECurity OFF` does just that.
 - **The calibration has a second copy, outside the lock:** stock keeps `SYSTEM/TABLE.BIN` on its USB drive (System > USB > `MSC`), in the data flash. In V3.3.3 it is `0x8EC` bytes: RAM `20001DC8` as it
-  stands (saved by `0803F618`), with the settings, then at `0x1B8` the whole `0x72C`-byte record (RAM `20001F80`), a counter at `0x8E4` and a checksum at `0x8E8`. From the code, *not yet compared on a unit*. Copy it off, write nothing
+  stands (saved by `0803F618`), with the settings, then at `0x1B8` the whole `0x72C`-byte record (RAM `20001F80`), a counter at `0x8E4` and a checksum at `0x8E8`. Compared with the RAM on that HDS272S, all bytes the same. Copy it off, write nothing
   to that drive. A factory reset or an Owon update formats the drive; stock then writes the file anew from the flash.
 - An update to V6.1.0 or later *likely* leaves the protection on: that firmware doesn't set it, and clearing it would erase the MCU. The version on the About page is therefore no proof; the web flasher and
   the SWD tools read `FMC_OBSTAT` (`0x4002201C`, bit 1 set: protected).
-- With a probe attached such a scope *likely* freezes, or doesn't switch on: in debug mode the flash is closed to the core too, and it is stock's program that holds the power (PA1).
+- With a probe attached such a scope freezes (seen: the picture stays, the keys do nothing, and it goes off after about 23 s, then starts normally), or *likely* doesn't switch on: in debug mode the flash is closed to the core too, and it is stock's program that holds the power (PA1).
 - These versions don't use the SWD pins: PA13 and PA14 are never configured, and nothing writes the pin remap (`AFIO_PCF0`) or looks for a debugger (V3.3.3's code).
 
 The front end differs: the HDS25S is -3 dB at 30-34 MHz (the owner's bench notes, `hds25s/results/generator.md`), while an HDS242
