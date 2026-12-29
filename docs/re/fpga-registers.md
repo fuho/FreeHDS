@@ -451,6 +451,13 @@ float32 where stock uses single precision). It reads the record from `gd32f303-f
 `20001C70`; the record follows it in RAM, so settings +x = record +(x − 0x1C0). Integer division truncates toward
 zero, and division by zero gives 0 (Cortex-M `sdiv`).
 
+For a local copy of stock `SYSTEM/TABLE.BIN`, run `python3 tools/re/calformulas.py --table TABLE.BIN record`.
+The [V3.3.3 file](../models.md#stock-firmware-that-read-protects-the-mcu) is 0x8EC bytes. Its 0x72C-byte record
+starts at 0x1B8. The reader checks the version and model, reports the panel bytes and range count, and warns
+if the word at +0x668 falls outside the V8 trim limits. On [one HDS272S](https://github.com/jlpoltrack/FreeHDS/issues/15)
+this word appears to be part of a FAT12 table. The V3 trim remains unknown. Only `record` accepts this table.
+The command neither validates the checksum nor certifies calibration. Keep the file private as it contains the serial number.
+
 ### Generator: `54`, `5B`, `56` (`0801E554`)
 
 One function writes all three: `54` at `0801E62C`, `5B` at `0801F878`, `56` at `0801F8EC` (output on) or

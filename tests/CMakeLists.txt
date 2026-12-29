@@ -121,6 +121,9 @@ set_target_properties(test_decode_fuzz PROPERTIES C_STANDARD 11)
 add_test(NAME decode_fuzz COMMAND test_decode_fuzz 20000 1)
 add_test(NAME decode_fuzz_full COMMAND test_decode_fuzz 230000 2)
 
+# The offline TABLE.BIN reader uses synthetic files only.
+add_test(NAME calformulas COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/test_calformulas.py)
+
 # Calibration formulas against this unit's record from the flash dump (out/firmware, git-ignored; skipped without it)
 set(FLASH_DUMP ${CMAKE_CURRENT_SOURCE_DIR}/../out/firmware/gd32f303-flash-a.bin
   CACHE FILEPATH "MCU flash dump holding the calibration record at 0x7D800")

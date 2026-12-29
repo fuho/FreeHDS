@@ -6,6 +6,7 @@ History was squashed on 2026-11-30 and again on 2026-12-01 (the old commits: tag
 
 ## Unreleased
 
+- [The offline table reader](docs/re/fpga-registers.md#calibration-formulas) recognises V3.3.3 and reports the model, panel bytes and range count. Reading eight bytes too late could give 65535 ranges and a traceback.
 - **The meter's HOLD, AUTO HOLD and REL show in the current functions too**, after `CURRENT` and the jack: a held or relative current looked live before.
 - **What the leads read while a reading is held:** beside HOLD and AUTO HOLD, `LIVE` with the live reading (`LIVE 12.351`), in the big view
   ([user guide](docs/user-guide.md#live-beside-hold)).

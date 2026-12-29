@@ -9,11 +9,15 @@ unit's calibration record. Pure Python, no hardware. Formulas: docs/re/fpga-regi
     python tools/re/calformulas.py trig 0.48 1.0 [--pos 0] [--fall]     # level V, V/div -> 33/34 (or 35/36)
     python tools/re/calformulas.py check                          # this unit: compare with SWD and emulation values
 
-The record (0x674 bytes, "TXT") is read from out/firmware/gd32f303-flash-a.bin at 0x0807D800 unless --record
+The V8 record (0x674 bytes, "TXT") is read from out/firmware/gd32f303-flash-a.bin at 0x0807D800 unless --record
 names a raw record file or --table names 1:/system/table.bin (record at 0x1C0). Integer and float steps follow
 stock's (C truncation, float32 where stock uses single precision) so results are bit-exact, not approximate.
+
+    python tools/re/calformulas.py --table TABLE.BIN record      # also identifies the V3.3.3 layout at 0x1B8
+For V3.3.3 only a summary is available. The V8 formulas have not been verified on it.
 """
 import argparse
+import re
 import struct
 import sys
 from pathlib import Path
@@ -21,6 +25,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parents[2]
 FLASH = HERE / "out" / "firmware" / "gd32f303-flash-a.bin"
 REC_FLASH_OFF, REC_LEN = 0x7D800, 0x674
+V333_START, V333_LEN = 0x1B8, 0x72C
 
 RATES = [1000.0, 500.0, 250.0, 125.0, 100.0, 62.5, 50.0, 25.0, 12.5, 10.0]  # MS/s, stock table 08046AA4 (start)
 SB_TABLE = [0, 1, 2, 4]  # ADC samples per FPGA clock -> row (08046DD4)
@@ -51,10 +56,12 @@ def s16(x):
 
 
 class Record:
-    def __init__(self, raw):
-        if len(raw) < REC_LEN:
+    def __init__(self, raw, *, v333=False):
+        size = V333_LEN if v333 else REC_LEN
+        if len(raw) < size:
             raise SystemExit("record too short: %d bytes" % len(raw))
-        self.raw = bytearray(raw[:REC_LEN])
+        self.v333 = v333
+        self.raw = bytearray(raw[:size])
 
     def h(self, off):
         return struct.unpack_from("<h", self.raw, off)[0]
@@ -81,11 +88,24 @@ class Record:
         return self.raw[0x40:0x42] == b"10"
 
 
+def table_record(data):
+    # docs/models.md and issue #15. At the V8 offset the V3 range count can read as 65535.
+    end = V333_START + V333_LEN
+    raw = data[V333_START:end]
+    version = raw[0x14:0x1B]
+    if len(data) != end + 8 and version != b"V3.3.3\0":
+        return Record(data[0x1C0:0x1C0 + REC_LEN])
+    if (len(data) != end + 8 or not raw.startswith(b"HDS2") or version != b"V3.3.3\0"
+            or not re.match(rb"HDS2(?:42|72)S?_1\0", raw[0x3C:0x50])):
+        raise SystemExit("unrecognised or incomplete V3.3.3 TABLE.BIN")
+    return Record(raw, v333=True)
+
+
 def load_record(a):
     if a.record:
         return Record(Path(a.record).read_bytes())
     if a.table:
-        return Record(Path(a.table).read_bytes()[0x1C0:0x1C0 + REC_LEN])
+        return table_record(Path(a.table).read_bytes())
     return Record(FLASH.read_bytes()[REC_FLASH_OFF:REC_FLASH_OFF + REC_LEN])
 
 
@@ -297,7 +317,7 @@ def check(rec):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--record", help="raw 0x674-byte record file")
-    p.add_argument("--table", help="1:/system/table.bin (record at 0x1C0)")
+    p.add_argument("--table", help="stock TABLE.BIN (V3.3.3 supports record only)")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("record")
     g = sub.add_parser("gen")
@@ -321,6 +341,16 @@ def main():
     sub.add_parser("check")
     a = p.parse_args()
     rec = load_record(a)
+    if rec.v333:
+        if a.cmd != "record":
+            p.error("V3.3.3 TABLE.BIN supports 'record' only. These formulas are for V8.")
+        print("V3.3.3 model %r, record at 0x%X (%d bytes)" % (rec.model, V333_START, len(rec.raw)))
+        print("panel +0x7C/+0x7D = %02X/%02X, ranges +0x46A = %d" %
+              (rec.raw[0x7C], rec.raw[0x7D], rec.H(0x46A)))
+        # One condition from front_ok in src/cal.c. The V3 field has no confirmed meaning.
+        if not -64 <= rec.h(0x668) <= 64:
+            print("Word at +0x668 outside V8's -64..64 range. V3 CH1-only trim unknown.")
+        return
     if a.cmd == "record":
         print("model %r, flatness flag +0x7E = %d, ranges +0x46A = %d" % (rec.model, rec.raw[0x7E], rec.H(0x46A)))
         print("54 per range: " + " ".join("%04X" % rec.H(0x46C + 2 * k) for k in range(rec.H(0x46A) + 1)))
